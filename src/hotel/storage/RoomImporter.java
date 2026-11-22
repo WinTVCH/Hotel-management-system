@@ -1,11 +1,14 @@
 package hotel.storage;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import hotel.rooms.Bungalow;
 import hotel.rooms.FamilyRoom;
 import hotel.rooms.Room;
 import hotel.rooms.RoomStatus;
 import hotel.rooms.StandardRoom;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RoomImporter extends JsonImporter<Room> {
 
@@ -29,6 +32,13 @@ public class RoomImporter extends JsonImporter<Room> {
             throw new IllegalArgumentException("Unknown room type " + type);
         }
         room.setStatus(RoomStatus.valueOf(text(item, "status", "AVAILABLE")));
+        if (item.has("amenities")){
+            final List<String> list = new ArrayList<>();
+            for (JsonElement a : item.getAsJsonArray("amenities")){
+                list.add(a.getAsString());
+            }
+            room.setAmenities(list);
+        }
         return room;
     }
 

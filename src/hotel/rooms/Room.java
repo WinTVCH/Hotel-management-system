@@ -1,9 +1,13 @@
 package hotel.rooms;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public abstract class Room {
     private String roomNumber;
     private double price;
     private RoomStatus status = RoomStatus.AVAILABLE;
+    private List<String> amenities = new ArrayList<>();
 
     public Room(String roomNumber,double price){
         this.roomNumber = roomNumber;
@@ -26,6 +30,20 @@ public abstract class Room {
     }
     public void setStatus(RoomStatus status){
         this.status = status;
+    }
+
+    public List<String> getAmenities(){
+        return this.amenities;
+    }
+    public void setAmenities(final List<String> amenities){
+        this.amenities = amenities == null ? new ArrayList<>() : amenities;
+    }
+
+    public String amenitiesText(){
+        if (this.amenities.isEmpty()){
+            return "-";
+        }
+        return String.join(", ",this.amenities);
     }
 
     public boolean isBookable(){

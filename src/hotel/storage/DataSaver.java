@@ -132,6 +132,13 @@ public class DataSaver {
             if (room instanceof Bungalow){
                 item.addProperty("cleaningFee", ((Bungalow) room).getCleaningFee());
             }
+            if (!room.getAmenities().isEmpty()){
+                final JsonArray am = new JsonArray();
+                for (String a : room.getAmenities()){
+                    am.add(a);
+                }
+                item.add("amenities",am);
+            }
             array.add(item);
         }
         return array;
