@@ -29,6 +29,15 @@ public class BookingCalendar {
         return true;
     }
 
+    public boolean hasActiveBooking(Room room){
+        for (Booking b : this.bookings){
+            if (b.isActive() && b.getRooms().contains(room)){
+                return true;
+            }
+        }
+        return false;
+    }
+
     public List<Booking> arrivalsOn(LocalDate day){
         List<Booking> result = new ArrayList<>();
         for (Booking booking : this.bookings){

@@ -4,6 +4,7 @@ import hotel.logic.AuthService;
 import hotel.logic.BillingService;
 import hotel.logic.BookingService;
 import hotel.logic.HousekeepingService;
+import hotel.logic.RoomService;
 import hotel.logic.Session;
 import hotel.storage.DataStore;
 import java.time.LocalDate;
@@ -40,6 +41,7 @@ public class ScreenManager {
     private BookingService bookings;
     private BillingService billing;
     private HousekeepingService housekeeping;
+    private RoomService rooms;
     private Session session;
     private String current;
     private Label statusMessage = new Label("Ready");
@@ -51,6 +53,7 @@ public class ScreenManager {
         this.housekeeping = new HousekeepingService(store);
         this.bookings = new BookingService(store,this.billing,this.housekeeping);
         this.auth = new AuthService(store);
+        this.rooms = new RoomService(store);
         stage.setTitle("Putter's Hotel");
         stage.setMinWidth(980);
         stage.setMinHeight(640);
@@ -74,6 +77,10 @@ public class ScreenManager {
 
     public HousekeepingService getHousekeeping(){
         return this.housekeeping;
+    }
+
+    public RoomService getRooms(){
+        return this.rooms;
     }
 
     public Session getSession(){

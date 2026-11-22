@@ -45,6 +45,10 @@ public class Session {
         return isGuest() ? null : (Staff) person;
     }
 
+    public boolean isManager(){
+        return !isGuest() && getStaff().hasRole("Manager");
+    }
+
     public List<String> getMenuItems(){
         if (isGuest()){
             final List<String> items = new ArrayList<>();
