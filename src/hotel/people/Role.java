@@ -1,43 +1,51 @@
 package hotel.people;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class Role {
     private String name ,roleId;
-    private int rank; 
+    private int rank;
 
-    //constructor
-    public Role(String name, String roleId, int rank){
+    public Role(String name,String roleId,int rank){
         this.name = name;
         this.roleId = roleId;
         this.rank = rank;
-    
-    } 
+    }
 
-    //get
-    public String getName() {
+    public String getName(){
         return name;
     }
 
-    public String getRoleId() {
+    public String getRoleId(){
         return roleId;
     }
 
-    public int getRank() {
-        return rank;
+    public int getRank(){
+        return this.rank;
     }
 
-    //set
-    public void setName(String name) {
+    public void setName(String name){
         this.name = name;
     }
 
-    public void setRoleId(String roleId) {
+    public void setRoleId(String roleId){
         this.roleId = roleId;
     }
 
-    public void setRank(int rank) {
+    public void setRank(int rank){
         this.rank = rank;
     }
 
+    public List<String> getMenuItems(){
+        final List<String> items = new ArrayList<>();
+        items.add("Today");
+        return items;
+    }
 
+    @Override
+    public String toString(){
+        return name;
+    }
 
-}   
+}
