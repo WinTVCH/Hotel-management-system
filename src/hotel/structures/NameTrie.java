@@ -31,6 +31,17 @@ public class NameTrie {
         }
     }
 
+    public void remove(Guest guest){
+        removeFrom(this.root,guest);
+    }
+
+    private void removeFrom(Node node,Guest guest){
+        node.guests.remove(guest);
+        for (Node child : node.children.values()){
+            removeFrom(child,guest);
+        }
+    }
+
     public List<Guest> startsWith(String prefix){
         final List<Guest> result = new ArrayList<>();
         Node node = this.root;

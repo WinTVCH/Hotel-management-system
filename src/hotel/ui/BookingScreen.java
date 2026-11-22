@@ -27,6 +27,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 public class BookingScreen extends Screen {
@@ -161,6 +162,16 @@ public class BookingScreen extends Screen {
                 chosen.setText("Guest: " + guest.getName() + " (" + guest.getCode() + ")");
             }
         });
+        final Button editGuest = new Button("Edit Guest...");
+        editGuest.setOnAction(e -> {
+            if (askEditGuest(this.selectedGuest)){
+                chosen.setText("Guest: " + this.selectedGuest.getName() + " (" + this.selectedGuest.getCode() + ")");
+                matches.getItems().setAll(app.getBookings().searchGuests(guestField.getText()));
+                loadBookings();
+            }
+        });
+        newGuest.setMinWidth(Region.USE_PREF_SIZE);
+        editGuest.setMinWidth(Region.USE_PREF_SIZE);
         this.checkIn.setValue(LocalDate.now());
         this.checkOut.setValue(LocalDate.now().plusDays(1));
         this.checkIn.valueProperty().addListener((obs,old, value) -> loadRooms());
@@ -208,7 +219,7 @@ public class BookingScreen extends Screen {
         });
         final Button clear = new Button("Clear");
         clear.setOnAction(e -> app.refresh());
-        final VBox box = card("New Booking", row(new Label("Guest:"), guestField, newGuest),matches, chosen, grid,new Label("Free rooms (hold Ctrl to pick several):"),this.roomTable,this.total,row(spacer(),save,clear));
+        final VBox box = card("New Booking", row(new Label("Guest:"), guestField, newGuest, editGuest),matches,chosen,grid, new Label("Free rooms (hold Ctrl to pick several):"),this.roomTable, this.total,row(spacer(),save,clear));
         box.setPrefWidth(400);
         box.setMinWidth(360);
         return box;
@@ -239,13 +250,13 @@ public class BookingScreen extends Screen {
     }
 
     private Guest askNewGuest(){
-        final Dialog<ButtonType> dialog = new Dialog<>();
+        Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("New Guest");
         dialog.setHeaderText("Add a walk-in guest");
-        final TextField name = new TextField();
-        final TextField phone = new TextField();
-        final TextField email = new TextField();
-        final TextField idNumber = new TextField();
+        TextField name = new TextField();
+        TextField phone = new TextField();
+        TextField email = new TextField();
+        TextField idNumber = new TextField();
         GridPane grid = form();
         addRow(grid, 0, "Full name:", name);
         addRow(grid, 1, "Phone:", phone);
@@ -261,6 +272,38 @@ public class BookingScreen extends Screen {
         } catch (ValidationException e){
             app.error(e.getMessage());
             return null;
+        }
+    }
+
+    private boolean askEditGuest(Guest guest){
+        if (guest == null){
+            app.error("Choose a guest first.");
+            return false;
+        }
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Edit Guest");
+        dialog.setHeaderText("Guest " + guest.getCode());
+        final TextField name = new TextField(guest.getName());
+        final TextField phone = new TextField(guest.getPhone());
+        final TextField email = new TextField(guest.getEmail());
+        final TextField idNumber = new TextField(guest.getIdNumber());
+        GridPane grid = form();
+        addRow(grid,0,"Full name:",name);
+        addRow(grid,1,"Phone:",phone);
+        addRow(grid,2,"E-mail:",email);
+        addRow(grid,3,"ID / passport:",idNumber);
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK){
+            return false;
+        }
+        try {
+            app.getBookings().updateGuest(guest,name.getText(),phone.getText(),email.getText(),idNumber.getText());
+            app.info("Guest saved",guest.getName() + " was updated.");
+            return true;
+        } catch (ValidationException e){
+            app.error(e.getMessage());
+            return false;
         }
     }
 

@@ -244,6 +244,24 @@ public class BookingService {
         return guest;
     }
 
+    public void updateGuest(Guest guest,String name,String phone,String email,String idNumber) throws ValidationException{
+        if (guest == null){
+            throw new ValidationException("Choose a guest.");
+        }
+        if (name == null || name.isBlank()){
+            throw new ValidationException("Enter the guest's name.");
+        }
+        final boolean nameChanged = !guest.getName().equals(name.trim());
+        guest.setName(name.trim());
+        guest.setPhone(phone == null ? "" : phone.trim());
+        guest.setEmail(email == null ? "" : email.trim());
+        guest.setIdNumber(idNumber == null ? "" : idNumber.trim());
+        if (nameChanged){
+            this.store.reindexGuest(guest);
+        }
+        this.store.save();
+    }
+
     public List<Stay> openStays(){
         final List<Stay> stays = new ArrayList<>(store.openStays());
         return new MergeSorter<Stay>((a, b) -> a.getBooking().getRoomNumbers().compareTo(b.getBooking().getRoomNumbers())).sort(stays);

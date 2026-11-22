@@ -145,6 +145,11 @@ public class DataStore {
         }
     }
 
+    public void reindexGuest(Guest guest){
+        this.guestNames.remove(guest);
+        this.guestNames.insert(guest);
+    }
+
     public List<Guest> guestsById(){
         return new MergeSorter<Guest>((a,b) -> Integer.compare(a.getGuestId(), b.getGuestId())).sort(this.guests);
     }
