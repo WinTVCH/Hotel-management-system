@@ -9,7 +9,6 @@ import hotel.rooms.RoomStatus;
 import hotel.structures.MergeSorter;
 import java.util.List;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -19,16 +18,15 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
 public class RoomScreen extends Screen {
-    private TilePane rack = new TilePane();
+    private TableView<Room> list = new TableView<>();
     private ToggleGroup typeGroup = new ToggleGroup();
     private ComboBox<String> sort = new ComboBox<>();
     private Label selectedLabel = caption("Click a room to select it.");
@@ -54,20 +52,27 @@ public class RoomScreen extends Screen {
             types.getChildren().add(button);
         }
         this.typeGroup.selectedToggleProperty().addListener((obs, old, value) -> loadRack());
-        final HBox legend = row();
-        for (RoomStatus status : RoomStatus.values()){
-            final Region swatch = new Region();
-            swatch.setPrefSize(12, 12);
-            swatch.setStyle("-fx-background-color: " + color(status) + "; -fx-border-color: #8a8a8a;");
-            legend.getChildren().addAll(swatch, new Label(label(status) + "   "));
-        }
         this.sort.getItems().addAll("Rate, low to high", "Room number");
         this.sort.getSelectionModel().selectFirst();
         this.sort.setOnAction(e -> loadRack());
-        final HBox filters = new HBox(12, card("Room type",types), card("Legend",legend), card("Sort",this.sort));
-        this.rack.setHgap(8);
-        this.rack.setVgap(8);
-        this.rack.setPrefColumns(6);
+        final HBox filters = new HBox(12, card("Room type",types), card("Sort",this.sort));
+        this.list.getColumns().add(column("Room",Room::getRoomNumber,70));
+        this.list.getColumns().add(column("Type",Room::getTypeName, 90));
+        this.list.getColumns().add(column("Rate / night",r -> money(r.calculateRate()),100));
+        this.list.getColumns().add(column("Sleeps",Room::getCapacity,60));
+        this.list.getColumns().add(column("Status",r -> label(r.getStatus()), 110));
+        this.list.getColumns().add(column("Amenities",Room::amenitiesText,260));
+        this.list.getColumns().add(column("Note",r -> note(r),230));
+        this.list.setPrefHeight(440);
+        this.list.setPlaceholder(new Label("No rooms."));
+        this.list.getSelectionModel().selectedItemProperty().addListener((obs, old, room) -> {
+            this.selected = room;
+            if (room == null){
+                this.selectedLabel.setText("Click a room to select it.");
+            } else {
+                this.selectedLabel.setText("Selected: room " + room.getRoomNumber() + " (" + label(room.getStatus()) + ")");
+            }
+        });
         loadRack();
         final Button setStatus = new Button("Set Status...");
         setStatus.setOnAction(e -> changeStatus());
@@ -83,7 +88,7 @@ public class RoomScreen extends Screen {
             del.setOnAction(e -> deleteRoom());
             buttons.getChildren().addAll(new Label("   "),add,edit,del);
         }
-        final VBox root = new VBox(12,filters,card("Rooms - " + app.getStore().getProperty().getName(), this.rack, this.selectedLabel), buttons);
+        final VBox root = new VBox(12,filters,card("Rooms - " + app.getStore().getProperty().getName(), this.list, this.selectedLabel), buttons);
         root.setPadding(new Insets(14));
         return root;
     }
@@ -97,30 +102,13 @@ public class RoomScreen extends Screen {
         } else {
             sorter = new MergeSorter<>((a, b) -> Double.compare(a.calculateRate(),b.calculateRate()));
         }
-        rack.getChildren().clear();
-        for (Room room : sorter.sort(rooms)){
-            this.rack.getChildren().add(cell(room));
+        final Room keep = this.selected;
+        this.list.getItems().setAll(sorter.sort(rooms));
+        this.list.refresh();
+        if (keep != null && this.list.getItems().contains(keep)){
+            this.list.getSelectionModel().select(keep);
         }
         app.setStatus(rooms.size() + " rooms shown");
-    }
-
-    private Button cell(Room room){
-        Label number = new Label(room.getRoomNumber());
-        number.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
-        final VBox content = new VBox(2, number, new Label(room.getTypeName() + " - " + money(room.calculateRate())), new Label(label(room.getStatus())), caption(note(room)));
-        content.setAlignment(Pos.TOP_LEFT);
-        Button button = new Button();
-        button.setGraphic(content);
-        button.setPrefSize(160,92);
-        button.setAlignment(Pos.TOP_LEFT);
-        final String border = room == this.selected ? "#0096c9" : "#c8c8c8";
-        button.setStyle("-fx-background-color: " + color(room.getStatus()) + "; -fx-border-color: " + border + "; -fx-border-width: " + (room == this.selected ? 2 : 1) + "; -fx-border-radius: 4; -fx-background-radius: 4;");
-        button.setOnAction(e -> {
-            this.selected = room;
-            this.selectedLabel.setText("Selected: room " + room.getRoomNumber() + " (" + label(room.getStatus()) + ")   Amenities: " + room.amenitiesText());
-            loadRack();
-        });
-        return button;
     }
 
     private String note(Room room){
@@ -138,19 +126,6 @@ public class RoomScreen extends Screen {
             return "Cleaning task open";
         }
         return "-";
-    }
-
-    private String color(RoomStatus status){
-        switch (status){
-            case OCCUPIED:
-                return "#e1ecfa";
-            case DIRTY:
-                return "#fcf1d2";
-            case OUT_OF_SERVICE:
-                return "#e4e4e4";
-            default:
-                return "#e3f5e1";
-        }
     }
 
     private String label(RoomStatus status){
@@ -281,19 +256,18 @@ public class RoomScreen extends Screen {
         }
         try {
             final double p = Double.parseDouble(price.getText().trim());
-            final List<String> list = app.getRooms().splitAmenities(amenities.getText());
+            final List<String> am = app.getRooms().splitAmenities(amenities.getText());
             Room result;
             if (isNew){
                 final double ex = extra.getText().isBlank() ? 0 : Double.parseDouble(extra.getText().trim());
-                result = app.getRooms().addRoom(type.getValue(),number.getText(),p,ex,list);
+                result = app.getRooms().addRoom(type.getValue(),number.getText(),p,ex,am);
                 app.info("Room added","Room " + result.getRoomNumber() + " (" + result.getTypeName() + ") was added.");
             } else {
-                app.getRooms().updateRoom(room,p,list);
+                app.getRooms().updateRoom(room,p,am);
                 result = room;
                 app.info("Room saved","Room " + room.getRoomNumber() + " was updated.");
             }
             this.selected = result;
-            this.selectedLabel.setText("Selected: room " + result.getRoomNumber() + " (" + label(result.getStatus()) + ")   Amenities: " + result.amenitiesText());
             loadRack();
             return result;
         } catch (NumberFormatException ex){
