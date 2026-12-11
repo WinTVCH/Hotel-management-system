@@ -1,5 +1,133 @@
 package hotel.ui;
 
-public class BookingScreen {
+import hotel.bookings.Booking;
+import hotel.bookings.BookingChannel;
+import hotel.people.Guest;
+import hotel.pricing.Promotion;
+import hotel.rooms.Room;
 
+import java.time.LocalDate;
+
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.scene.Parent;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+
+public class BookingScreen {
+    private final ScreenManager manager;
+    private final TextField nameInput = new TextField();
+    private final TextField phoneInput = new TextField();
+    private final ComboBox<Room> roomInput = new ComboBox<>();
+    private final DatePicker checkInInput = new DatePicker(LocalDate.now().plusDays(1));
+    private final DatePicker checkOutInput = new DatePicker(LocalDate.now().plusDays(3));
+    private final ComboBox<Promotion> promoInput = new ComboBox<>();
+    private final ComboBox<BookingChannel> channelInput = new ComboBox<>();
+    private final TextArea result = new TextArea();
+
+    public BookingScreen(ScreenManager manager){
+        this.manager = manager;
+    }
+
+    public Parent build(){
+        this.roomInput.setItems(FXCollections.observableArrayList(this.manager.getRooms()));
+        this.roomInput.getSelectionModel().selectFirst();
+        this.promoInput.setItems(FXCollections.observableArrayList(this.manager.getPromotions()));
+        this.promoInput.getSelectionModel().selectFirst();
+        this.channelInput.setItems(FXCollections.observableArrayList(BookingChannel.values()));
+        this.channelInput.getSelectionModel().selectFirst();
+        this.result.setEditable(false);
+        this.result.setPrefRowCount(14);
+
+        final GridPane form = new GridPane();
+        form.setHgap(10);
+        form.setVgap(8);
+        form.addRow(0, new Label("ชื่อแขก"), this.nameInput);
+        form.addRow(1, new Label("เบอร์โทร"), this.phoneInput);
+        form.addRow(2, new Label("ห้อง"), this.roomInput);
+        form.addRow(3, new Label("เช็กอิน"), this.checkInInput);
+        form.addRow(4, new Label("เช็กเอาต์"), this.checkOutInput);
+        form.addRow(5, new Label("โปรโมชัน"), this.promoInput);
+        form.addRow(6, new Label("ช่องทาง"), this.channelInput);
+
+        final Button priceButton = new Button("คำนวณราคา");
+        priceButton.setOnAction(e -> showPrice());
+        final Button bookButton = new Button("ยืนยันการจอง");
+        bookButton.setOnAction(e -> confirm());
+
+        final Label title = new Label("จองห้องพัก");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        final VBox root = new VBox(10, title, form, new HBox(10, priceButton, bookButton), this.result);
+        root.setPadding(new Insets(16));
+        return root;
+    }
+
+    private Booking makeBooking(String code){
+        final Guest guest = new Guest(this.nameInput.getText().trim(), this.phoneInput.getText().trim(), "", 0, "");
+        final Booking booking = new Booking(code, guest, this.checkInInput.getValue(), this.checkOutInput.getValue(), this.channelInput.getValue());
+        booking.addRoom(this.roomInput.getValue());
+        booking.setRates(this.manager.getRates());
+        booking.setPromotion(this.promoInput.getValue());
+        return booking;
+    }
+
+    private String check(){
+        if (this.nameInput.getText().trim().isEmpty()){
+            return "กรุณาใส่ชื่อแขก";
+        }
+        if (this.checkInInput.getValue() == null || this.checkOutInput.getValue() == null){
+            return "กรุณาเลือกวันที่";
+        }
+        if (!this.checkOutInput.getValue().isAfter(this.checkInInput.getValue())){
+            return "วันเช็กเอาต์ต้องอยู่หลังวันเช็กอิน";
+        }
+        if (!this.manager.getCalendar().isFree(this.roomInput.getValue(), this.checkInInput.getValue(), this.checkOutInput.getValue())){
+            return "ห้อง " + this.roomInput.getValue().getRoomNumber() + " ไม่ว่างในช่วงนี้";
+        }
+        return null;
+    }
+
+    private void showPrice(){
+        final String problem = check();
+        if (problem != null){
+            this.result.setText(problem);
+            return;
+        }
+        this.result.setText(describe(makeBooking("-")));
+    }
+
+    private void confirm(){
+        final String problem = check();
+        if (problem != null){
+            new Alert(Alert.AlertType.WARNING, problem).showAndWait();
+            return;
+        }
+        final Booking booking = makeBooking(this.manager.nextBookingCode());
+        this.manager.getCalendar().add(booking);
+        this.result.setText("จองสำเร็จ รหัส " + booking.getCode() + "\n\n" + describe(booking));
+        this.nameInput.clear();
+        this.phoneInput.clear();
+    }
+
+    private String describe(Booking booking){
+        final Room room = booking.getRooms().get(0);
+        final StringBuilder text = new StringBuilder();
+        text.append("แขก ").append(booking.getGuest().getName()).append("  ห้อง ").append(room).append("\n");
+        text.append(booking.nights()).append(" คืน\n");
+        for (LocalDate night = booking.getCheckIn(); night.isBefore(booking.getCheckOut()); night = night.plusDays(1)){
+            text.append("  ").append(night).append("   ").append(String.format("%,.2f", booking.nightlyRate(room, night))).append("\n");
+        }
+        text.append(String.format("ราคารวม   %,.2f%n", booking.subtotal()));
+        text.append(String.format("ส่วนลด    %,.2f  (%s)%n", booking.discount(), booking.getPromotion().getDescription()));
+        text.append(String.format("ยอดสุทธิ  %,.2f บาท", booking.totalPrice()));
+        return text.toString();
+    }
 }
