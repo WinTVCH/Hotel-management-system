@@ -20,6 +20,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -94,8 +95,15 @@ public class RoomScreen extends Screen {
     }
 
     private void loadRack(){
-        String type = this.typeGroup.getSelectedToggle() == null ? "All" : (String) this.typeGroup.getSelectedToggle().getUserData();
-        final List<Room> rooms = app.getStore().getProperty().roomsOfType(type.equals("All") ? null : type);
+        final Toggle selectedType = this.typeGroup.getSelectedToggle();
+        String type = null;
+        if (selectedType != null){
+            final String filter = (String) selectedType.getUserData();
+            if (!"All".equals(filter)){
+                type = filter;
+            }
+        }
+        final List<Room> rooms = this.app.getStore().getProperty().roomsOfType(type);
         MergeSorter<Room> sorter;
         if ("Room number".equals(this.sort.getValue())){
             sorter = new MergeSorter<>((a,b) -> a.getRoomNumber().compareTo(b.getRoomNumber()));
@@ -150,14 +158,16 @@ public class RoomScreen extends Screen {
         dialog.setTitle("Set Status");
         dialog.setHeaderText("Room " + this.selected.getRoomNumber());
         dialog.setContentText("Status:");
-        dialog.showAndWait().ifPresent(status -> {
-            try {
-                app.getHousekeeping().setRoomStatus(this.selected, status);
-                loadRack();
-            } catch (ValidationException ex){
-                app.error(ex.getMessage());
-            }
-        });
+        final RoomStatus status = dialog.showAndWait().orElse(null);
+        if (status == null){
+            return;
+        }
+        try {
+            this.app.getHousekeeping().setRoomStatus(this.selected, status);
+            loadRack();
+        } catch (ValidationException ex){
+            this.app.error(ex.getMessage());
+        }
     }
 
     private void addTask(){
@@ -227,20 +237,29 @@ public class RoomScreen extends Screen {
     private Room askRoom(Room room){
         final boolean isNew = room == null;
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle(isNew ? "Add Room" : "Edit Room");
-        dialog.setHeaderText(isNew ? "New room" : "Room " + room.getRoomNumber() + " (" + room.getTypeName() + ")");
         final ComboBox<String> type = new ComboBox<>();
         type.getItems().addAll("Standard","Family","Bungalow");
-        type.setValue(isNew ? "Standard" : room.getTypeName());
+        final TextField number = new TextField();
+        final TextField price = new TextField();
+        final TextField amenities = new TextField();
+        if (isNew){
+            dialog.setTitle("Add Room");
+            dialog.setHeaderText("New room");
+            type.setValue("Standard");
+        } else {
+            dialog.setTitle("Edit Room");
+            dialog.setHeaderText("Room " + room.getRoomNumber() + " (" + room.getTypeName() + ")");
+            type.setValue(room.getTypeName());
+            number.setText(room.getRoomNumber());
+            price.setText(String.valueOf(room.getPrice()));
+            amenities.setText(String.join(", ", room.getAmenities()));
+        }
         type.setDisable(!isNew);
-        final TextField number = new TextField(isNew ? "" : room.getRoomNumber());
         number.setDisable(!isNew);
-        final TextField price = new TextField(isNew ? "" : String.valueOf(room.getPrice()));
         final TextField extra = new TextField("0");
         extra.setDisable(!isNew);
         final Label extraLabel = new Label("Extra beds:");
         type.setOnAction(e -> extraLabel.setText("Bungalow".equals(type.getValue()) ? "Cleaning fee:" : "Extra beds:"));
-        final TextField amenities = new TextField(isNew ? "" : String.join(", ",room.getAmenities()));
         amenities.setPromptText("Air conditioner, TV, Wi-Fi");
         GridPane grid = form();
         addRow(grid,0,"Type:",type);
@@ -255,15 +274,19 @@ public class RoomScreen extends Screen {
             return null;
         }
         try {
-            final double p = Double.parseDouble(price.getText().trim());
-            final List<String> am = app.getRooms().splitAmenities(amenities.getText());
+            final double nightlyPrice = Double.parseDouble(price.getText().trim());
+            final List<String> roomAmenities = this.app.getRooms().splitAmenities(amenities.getText());
             Room result;
             if (isNew){
-                final double ex = extra.getText().isBlank() ? 0 : Double.parseDouble(extra.getText().trim());
-                result = app.getRooms().addRoom(type.getValue(),number.getText(),p,ex,am);
+                final String extraText = extra.getText();
+                double extraValue = 0;
+                if (!extraText.isBlank()){
+                    extraValue = Double.parseDouble(extraText.trim());
+                }
+                result = this.app.getRooms().addRoom(type.getValue(), number.getText(), nightlyPrice, extraValue, roomAmenities);
                 app.info("Room added","Room " + result.getRoomNumber() + " (" + result.getTypeName() + ") was added.");
             } else {
-                app.getRooms().updateRoom(room,p,am);
+                this.app.getRooms().updateRoom(room, nightlyPrice, roomAmenities);
                 result = room;
                 app.info("Room saved","Room " + room.getRoomNumber() + " was updated.");
             }

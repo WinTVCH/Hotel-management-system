@@ -45,14 +45,14 @@ public class RevenueReport extends Report {
             }
             for (Payment payment : invoice.getPayments()){
                 if (inPeriod(payment)){
-                    byMethod.merge(payment.getMethod(), payment.getAmount(), Double::sum);
+                    addPaymentTotal(byMethod, payment);
                 }
             }
         }
         for (Booking booking : store.getBookings()){
             final Payment deposit = booking.getDeposit();
             if (deposit != null && inPeriod(deposit) && store.findStay(booking) == null){
-                byMethod.merge(deposit.getMethod(),deposit.getAmount(), Double::sum);
+                addPaymentTotal(byMethod, deposit);
             }
         }
         text.append("Charged on invoices\n");
@@ -68,6 +68,16 @@ public class RevenueReport extends Report {
         text.append("-".repeat(56)).append("\n");
         text.append(String.format("  %-24s %14s%n", "Total received (THB)", money(total)));
         return text.toString();
+    }
+
+    private void addPaymentTotal(Map<String, Double> byMethod, Payment payment){
+        final String method = payment.getMethod();
+        final Double previousTotal = byMethod.get(method);
+        double total = payment.getAmount();
+        if (previousTotal != null){
+            total = previousTotal + total;
+        }
+        byMethod.put(method, total);
     }
 
 }

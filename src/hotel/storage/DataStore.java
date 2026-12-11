@@ -117,7 +117,11 @@ public class DataStore {
     }
 
     public UserAccount findAccount(String username){
-        return username == null ? null : accountIndex.get(username.trim().toLowerCase());
+        if (username == null){
+            return null;
+        }
+        final String normalizedUsername = username.trim().toLowerCase();
+        return this.accountIndex.get(normalizedUsername);
     }
 
     public Person ownerOf(UserAccount account){
@@ -229,7 +233,11 @@ public class DataStore {
     }
 
     public Booking findBooking(String code){
-        return code == null ? null : this.bookingIndex.get(code.trim().toUpperCase());
+        if (code == null){
+            return null;
+        }
+        final String normalizedCode = code.trim().toUpperCase();
+        return this.bookingIndex.get(normalizedCode);
     }
 
     public void addStay(Stay stay){

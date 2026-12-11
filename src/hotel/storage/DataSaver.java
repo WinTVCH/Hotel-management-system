@@ -195,7 +195,12 @@ public class DataSaver {
             item.addProperty("name",activity.getName());
             item.addProperty("minutes", activity.getMinutes());
             item.addProperty("extraCost",activity.getExtraCost());
-            item.addProperty("partnerId", activity.getPartner() == null ? "" : activity.getPartner().getId());
+            final LocalPartner partner = activity.getPartner();
+            String partnerId = "";
+            if (partner != null){
+                partnerId = partner.getId();
+            }
+            item.addProperty("partnerId", partnerId);
             array.add(item);
         }
         return array;
@@ -311,7 +316,12 @@ public class DataSaver {
             item.addProperty("room", task.getRoom().getRoomNumber());
             item.addProperty("job", task.getJob());
             item.addProperty("priority",task.getPriority().name());
-            item.addProperty("assignee", task.getAssignee() == null ? 0 : task.getAssignee().getStaffId());
+            final Staff assignee = task.getAssignee();
+            int staffId = 0;
+            if (assignee != null){
+                staffId = assignee.getStaffId();
+            }
+            item.addProperty("assignee", staffId);
             item.addProperty("done",task.isDone());
             item.addProperty("createdAt", task.getCreatedAt().toString());
             array.add(item);

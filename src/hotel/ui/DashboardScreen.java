@@ -47,7 +47,12 @@ public class DashboardScreen extends Screen {
         final GridPane summary = form();
         summary.setHgap(24);
         summary.add(new Label("Rooms occupied:"), 0,0);
-        summary.add(bold(occupied + " of " + total + " (" + (total == 0 ? 0 : occupied * 100 / total) + "%)"), 1, 0);
+        int occupancyPercent = 0;
+        if (total > 0){
+            occupancyPercent = occupied * 100 / total;
+        }
+        final String occupancy = occupied + " of " + total + " (" + occupancyPercent + "%)";
+        summary.add(bold(occupancy), 1, 0);
         summary.add(new Label("Arrivals today:"),2,0);
         summary.add(bold(arrivals.size() + " (" + checkedIn + " checked in)"), 3, 0);
         summary.add(new Label("Departures today:"), 0,1);
@@ -107,10 +112,11 @@ public class DashboardScreen extends Screen {
             dialog.setTitle("Assign Task");
             dialog.setHeaderText("Room " + task.getRoom().getRoomNumber() + ": " + task.getJob());
             dialog.setContentText("Housekeeper:");
-            dialog.showAndWait().ifPresent(staff -> {
-                app.getHousekeeping().assign(task, staff);
-                app.refresh();
-            });
+            final Staff assignee = dialog.showAndWait().orElse(null);
+            if (assignee != null){
+                this.app.getHousekeeping().assign(task, assignee);
+                this.app.refresh();
+            }
         });
         final Button done = new Button("Mark Done");
         done.setOnAction(e -> {
@@ -123,7 +129,11 @@ public class DashboardScreen extends Screen {
             app.refresh();
         });
         final HousekeepingTask next = app.getHousekeeping().nextTask();
-        final Label nextLabel = caption(next == null ? "No open tasks." : "Next: room " + next.getRoom().getRoomNumber() + ", " + next.getJob());
+        String nextTaskText = "No open tasks.";
+        if (next != null){
+            nextTaskText = "Next: room " + next.getRoom().getRoomNumber() + ", " + next.getJob();
+        }
+        final Label nextLabel = caption(nextTaskText);
         final VBox taskCard = card("Housekeeping Queue (by priority)", taskTable, nextLabel, row(assign, done));
 
         final HBox middle = new HBox(12,arrivalCard, taskCard);

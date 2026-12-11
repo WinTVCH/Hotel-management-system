@@ -61,11 +61,19 @@ public class GuestHomeScreen extends Screen {
         final boolean inside = booking.getStatus() == BookingStatus.CHECKED_IN;
         final GridPane grid = form();
         addRow(grid,0, "Booking code:", new Label(booking.getCode()));
-        addRow(grid, 1, "Room:", new Label(inside ? booking.getRoomTypes() + " " + booking.getRoomNumbers() : booking.getRoomTypes() + " (number given at check-in)"));
+        String roomDescription = booking.getRoomTypes();
+        final String message;
+        if (inside){
+            roomDescription += " " + booking.getRoomNumbers();
+            message = "You are checked in. Services you order are added to this stay.";
+        } else {
+            roomDescription += " (number given at check-in)";
+            message = "Check in here on your arrival day to skip the front desk.";
+        }
+        addRow(grid, 1, "Room:", new Label(roomDescription));
         addRow(grid,2, "Check-in:", new Label(booking.getCheckIn() + ", from 14:00"));
         addRow(grid,3, "Check-out:",new Label(booking.getCheckOut() + ", by 12:00"));
         addRow(grid, 4, "Status:",new Label(booking.getStatus().name().replace('_', ' ')));
-        final String message = inside ? "You are checked in. Services you order are added to this stay." : "Check in here on your arrival day to skip the front desk.";
         return card("Current Booking", grid, caption(message));
     }
 

@@ -5,6 +5,7 @@ import hotel.housekeeping.SupplyItem;
 import hotel.storage.DataStore;
 import hotel.structures.TaskHeap;
 import java.time.LocalDate;
+import java.util.List;
 
 public class HousekeepingReport extends Report {
 
@@ -30,10 +31,11 @@ public class HousekeepingReport extends Report {
         }
         text.append("Finished tasks: ").append(done).append("\n\n");
         text.append("Supplies to reorder\n");
-        if (store.getInventory().lowStock().isEmpty()){
+        final List<SupplyItem> lowStock = this.store.getInventory().lowStock();
+        if (lowStock.isEmpty()){
             text.append("  (none)\n");
         }
-        for (SupplyItem item : store.getInventory().lowStock()){
+        for (SupplyItem item : lowStock){
             text.append(String.format("  %-28s %4d left (reorder at %d)%n", item.getName(),item.getQuantity(), item.getReorderLevel()));
         }
         return text.toString();

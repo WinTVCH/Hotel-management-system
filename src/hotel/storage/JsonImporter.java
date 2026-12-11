@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class JsonImporter<T> {
-    private String fileName;
+    private final String fileName;
     protected DataStore store;
 
     public JsonImporter(String fileName, DataStore store){
@@ -34,7 +34,11 @@ public abstract class JsonImporter<T> {
         final Path file = dataDir.resolve(this.fileName);
         String text;
         try {
-            text = Files.exists(file) ? Files.readString(file) : "";
+            if (Files.exists(file)){
+                text = Files.readString(file);
+            } else {
+                text = "";
+            }
         } catch (IOException e){
             report.addError(new ItemError(this.fileName,-1,e.getMessage()));
             return items;
@@ -50,13 +54,18 @@ public abstract class JsonImporter<T> {
             report.addError(new ItemError(this.fileName, -1, "Not a JSON array"));
             return items;
         }
-        for (int i = 0; i < array.size(); i++){
+        for (int index = 0; index < array.size(); index++){
             try {
-                final T item = parseItem(array.get(i).getAsJsonObject());
+                final JsonObject object = array.get(index).getAsJsonObject();
+                final T item = parseItem(object);
                 addToStore(item);
                 items.add(item);
             } catch (RuntimeException e){
-                report.addError(new ItemError(this.fileName, i,e.getMessage() == null ? e.toString() : e.getMessage()));
+                String message = e.getMessage();
+                if (message == null){
+                    message = e.toString();
+                }
+                report.addError(new ItemError(this.fileName, index, message));
             }
         }
         report.addLoaded(this.fileName, items.size());
@@ -85,7 +94,11 @@ public abstract class JsonImporter<T> {
     }
 
     protected double number(JsonObject item, String key, double fallback){
-        return item.has(key) && !item.get(key).isJsonNull() ? item.get(key).getAsDouble() : fallback;
+        final JsonElement value = item.get(key);
+        if (value == null || value.isJsonNull()){
+            return fallback;
+        }
+        return value.getAsDouble();
     }
 
     protected int integer(JsonObject item,String key){
@@ -93,11 +106,19 @@ public abstract class JsonImporter<T> {
     }
 
     protected int integer(JsonObject item, String key, int fallback){
-        return item.has(key) && !item.get(key).isJsonNull() ? item.get(key).getAsInt() : fallback;
+        final JsonElement value = item.get(key);
+        if (value == null || value.isJsonNull()){
+            return fallback;
+        }
+        return value.getAsInt();
     }
 
     protected boolean flag(JsonObject item,String key, boolean fallback){
-        return item.has(key) && !item.get(key).isJsonNull() ? item.get(key).getAsBoolean() : fallback;
+        final JsonElement value = item.get(key);
+        if (value == null || value.isJsonNull()){
+            return fallback;
+        }
+        return value.getAsBoolean();
     }
 
     protected LocalDate date(JsonObject item, String key){
@@ -115,7 +136,11 @@ public abstract class JsonImporter<T> {
         final String reference = text(item, "reference", "");
         Payment payment;
         if (method.equals("Cash")){
-            payment = new CashPayment(amount,reference.isEmpty() ? amount : Double.parseDouble(reference));
+            double received = amount;
+            if (!reference.isEmpty()){
+                received = Double.parseDouble(reference);
+            }
+            payment = new CashPayment(amount, received);
         } else if (method.equals("Transfer")){
             payment = new TransferPayment(amount, reference);
         } else if (method.equals("Card")){

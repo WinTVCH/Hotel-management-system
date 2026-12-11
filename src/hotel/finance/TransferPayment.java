@@ -5,7 +5,11 @@ public class TransferPayment extends Payment {
 
     public TransferPayment(double amount, String bankRef){
         super(amount);
-        this.bankRef = bankRef == null ? "" : bankRef.trim();
+        if (bankRef == null){
+            this.bankRef = "";
+        } else {
+            this.bankRef = bankRef.trim();
+        }
     }
 
     @Override

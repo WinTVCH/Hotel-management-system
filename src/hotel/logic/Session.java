@@ -3,6 +3,7 @@ package hotel.logic;
 import hotel.people.AccountType;
 import hotel.people.Guest;
 import hotel.people.Person;
+import hotel.people.Role;
 import hotel.people.Staff;
 import hotel.people.UserAccount;
 import java.time.LocalDate;
@@ -11,9 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Session {
-    private UserAccount account;
-    private Person person;
-    private LocalDateTime startedAt;
+    private final UserAccount account;
+    private final Person person;
+    private final LocalDateTime startedAt;
 
     public Session(UserAccount account,Person person){
         this.account = account;
@@ -42,7 +43,7 @@ public class Session {
     }
 
     public Staff getStaff(){
-        return isGuest() ? null : (Staff) person;
+        return isGuest() ? null : (Staff) this.person;
     }
 
     public boolean isManager(){
@@ -63,7 +64,11 @@ public class Session {
         if (isGuest()){
             return "Guest";
         }
-        return getStaff().getMainRole() == null ? "Staff" : getStaff().getMainRole().getName();
+        final Role role = getStaff().getMainRole();
+        if (role == null){
+            return "Staff";
+        }
+        return role.getName();
     }
 
     public LocalDate today(){

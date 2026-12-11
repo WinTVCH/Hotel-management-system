@@ -8,7 +8,7 @@ public class HashIndex<K, V> {
     private int size;
 
     private static class Entry<K, V> {
-        private K key;
+        private final K key;
         private V value;
         private Entry<K, V> next;
 
@@ -25,14 +25,14 @@ public class HashIndex<K, V> {
     }
 
     private int indexFor(Object key,int length){
-        return (key.hashCode() & 0x7fffffff) % length;
+        return Math.floorMod(key.hashCode(), length);
     }
 
     public void put(K key, V value){
-        int index = indexFor(key, this.buckets.length);
-        for (Entry<K, V> e = this.buckets[index]; e != null; e = e.next){
-            if (e.key.equals(key)){
-                e.value = value;
+        final int index = indexFor(key, this.buckets.length);
+        for (Entry<K, V> entry = this.buckets[index]; entry != null; entry = entry.next){
+            if (entry.key.equals(key)){
+                entry.value = value;
                 return;
             }
         }
@@ -47,9 +47,10 @@ public class HashIndex<K, V> {
         if (key == null){
             return null;
         }
-        for (Entry<K, V> e = this.buckets[indexFor(key, this.buckets.length)]; e != null; e = e.next){
-            if (e.key.equals(key)){
-                return e.value;
+        final int index = indexFor(key, this.buckets.length);
+        for (Entry<K, V> entry = this.buckets[index]; entry != null; entry = entry.next){
+            if (entry.key.equals(key)){
+                return entry.value;
             }
         }
         return null;
@@ -60,19 +61,19 @@ public class HashIndex<K, V> {
     }
 
     public V remove(K key){
-        int index = indexFor(key, this.buckets.length);
+        final int index = indexFor(key, this.buckets.length);
         Entry<K, V> previous = null;
-        for (Entry<K, V> e = this.buckets[index]; e != null; e = e.next){
-            if (e.key.equals(key)){
+        for (Entry<K, V> entry = this.buckets[index]; entry != null; entry = entry.next){
+            if (entry.key.equals(key)){
                 if (previous == null){
-                    this.buckets[index] = e.next;
+                    this.buckets[index] = entry.next;
                 } else {
-                    previous.next = e.next;
+                    previous.next = entry.next;
                 }
                 this.size--;
-                return e.value;
+                return entry.value;
             }
-            previous = e;
+            previous = entry;
         }
         return null;
     }
@@ -84,8 +85,8 @@ public class HashIndex<K, V> {
     public List<V> values(){
         final List<V> result = new ArrayList<>();
         for (Entry<K,V> bucket : this.buckets){
-            for (Entry<K, V> e = bucket; e != null; e = e.next){
-                result.add(e.value);
+            for (Entry<K, V> entry = bucket; entry != null; entry = entry.next){
+                result.add(entry.value);
             }
         }
         return result;
@@ -96,9 +97,9 @@ public class HashIndex<K, V> {
         final Entry<K,V>[] old = this.buckets;
         this.buckets = (Entry<K, V>[]) new Entry[old.length * 2];
         for (Entry<K, V> bucket : old){
-            for (Entry<K, V> e = bucket; e != null; e = e.next){
-                int index = indexFor(e.key,this.buckets.length);
-                buckets[index] = new Entry<>(e.key, e.value, buckets[index]);
+            for (Entry<K, V> entry = bucket; entry != null; entry = entry.next){
+                final int index = indexFor(entry.key,this.buckets.length);
+                this.buckets[index] = new Entry<>(entry.key, entry.value, this.buckets[index]);
             }
         }
     }

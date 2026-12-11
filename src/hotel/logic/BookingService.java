@@ -19,15 +19,14 @@ import hotel.storage.DataStore;
 import hotel.structures.MergeSorter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class BookingService {
-    private DataStore store;
-    private BillingService billing;
-    private HousekeepingService housekeeping;
+    private final DataStore store;
+    private final BillingService billing;
+    private final HousekeepingService housekeeping;
 
     public BookingService(DataStore store, BillingService billing, HousekeepingService housekeeping){
         this.store = store;
@@ -238,7 +237,11 @@ public class BookingService {
         if (name == null || name.isBlank()){
             throw new ValidationException("Enter the guest's name.");
         }
-        final Guest guest = new Guest(name.trim(), phone == null ? "" : phone.trim(),email == null ? "" : email.trim(), this.store.nextGuestId(), idNumber == null ? "" : idNumber.trim());
+        final String guestName = name.trim();
+        final String guestPhone = phone == null ? "" : phone.trim();
+        final String guestEmail = email == null ? "" : email.trim();
+        final String guestIdNumber = idNumber == null ? "" : idNumber.trim();
+        final Guest guest = new Guest(guestName, guestPhone, guestEmail, this.store.nextGuestId(), guestIdNumber);
         this.store.addGuest(guest);
         this.store.save();
         return guest;
@@ -251,8 +254,9 @@ public class BookingService {
         if (name == null || name.isBlank()){
             throw new ValidationException("Enter the guest's name.");
         }
-        final boolean nameChanged = !guest.getName().equals(name.trim());
-        guest.setName(name.trim());
+        final String guestName = name.trim();
+        final boolean nameChanged = !guest.getName().equals(guestName);
+        guest.setName(guestName);
         guest.setPhone(phone == null ? "" : phone.trim());
         guest.setEmail(email == null ? "" : email.trim());
         guest.setIdNumber(idNumber == null ? "" : idNumber.trim());
@@ -263,8 +267,13 @@ public class BookingService {
     }
 
     public List<Stay> openStays(){
-        final List<Stay> stays = new ArrayList<>(store.openStays());
-        return new MergeSorter<Stay>((a, b) -> a.getBooking().getRoomNumbers().compareTo(b.getBooking().getRoomNumbers())).sort(stays);
+        final List<Stay> stays = this.store.openStays();
+        final MergeSorter<Stay> sorter = new MergeSorter<>((first, second) -> {
+            final String firstRooms = first.getBooking().getRoomNumbers();
+            final String secondRooms = second.getBooking().getRoomNumbers();
+            return firstRooms.compareTo(secondRooms);
+        });
+        return sorter.sort(stays);
     }
 
 }

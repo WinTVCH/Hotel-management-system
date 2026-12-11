@@ -7,24 +7,30 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public class NameTrie {
-    private Node root = new Node();
+    private final Node root = new Node();
 
     private static class Node {
-        private Map<Character, Node> children = new TreeMap<>();
-        private List<Guest> guests = new ArrayList<>();
+        private final Map<Character, Node> children = new TreeMap<>();
+        private final List<Guest> guests = new ArrayList<>();
     }
 
     public void insert(Guest guest){
-        for (String word : guest.getName().toLowerCase().split("\\s+")){
+        final String name = guest.getName().toLowerCase();
+        for (String word : name.split("\\s+")){
             insertWord(word, guest);
         }
-        insertWord(guest.getName().toLowerCase(), guest);
+        insertWord(name, guest);
     }
 
     private void insertWord(String word, Guest guest){
         Node node = this.root;
-        for (char c : word.toCharArray()){
-            node = node.children.computeIfAbsent(c, k -> new Node());
+        for (char letter : word.toCharArray()){
+            Node child = node.children.get(letter);
+            if (child == null){
+                child = new Node();
+                node.children.put(letter, child);
+            }
+            node = child;
         }
         if (!node.guests.contains(guest)){
             node.guests.add(guest);
@@ -45,8 +51,9 @@ public class NameTrie {
     public List<Guest> startsWith(String prefix){
         final List<Guest> result = new ArrayList<>();
         Node node = this.root;
-        for (char c : prefix.toLowerCase().trim().toCharArray()){
-            node = node.children.get(c);
+        final String normalizedPrefix = prefix.toLowerCase().trim();
+        for (char letter : normalizedPrefix.toCharArray()){
+            node = node.children.get(letter);
             if (node == null){
                 return result;
             }

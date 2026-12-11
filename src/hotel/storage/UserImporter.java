@@ -13,7 +13,12 @@ public class UserImporter extends JsonImporter<UserAccount> {
     @Override
     protected UserAccount parseItem(JsonObject item){
         final String password = text(item, "password", null);
-        final String hash = password == null ? text(item, "passwordHash") : UserAccount.hash(password);
+        final String hash;
+        if (password == null){
+            hash = text(item, "passwordHash");
+        } else {
+            hash = UserAccount.hash(password);
+        }
         final AccountType type = AccountType.valueOf(text(item, "type"));
         return new UserAccount(text(item, "username"), hash, type, integer(item, "ownerId"), flag(item, "active", true));
     }

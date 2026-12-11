@@ -33,7 +33,10 @@ public class BillingService {
         }
         final double discount = booking.discount();
         if (discount > 0.009){
-            final String label = booking.getPromotion() == null ? "Group discount" : "Promotion: " + booking.getPromotion().getDescription();
+            String label = "Group discount";
+            if (booking.getPromotion() != null){
+                label = "Promotion: " + booking.getPromotion().getDescription();
+            }
             invoice.addLine(new InvoiceLine(label, 1, -discount, -discount));
         }
         if (booking.getDeposit() != null){
@@ -69,7 +72,12 @@ public class BillingService {
         if (method.equals("Cash")){
             double received;
             try {
-                received = reference == null || reference.isBlank() ? amount : Double.parseDouble(reference.replace(",", ""));
+                if (reference == null || reference.isBlank()){
+                    received = amount;
+                } else {
+                    final String cashEntered = reference.replace(",", "");
+                    received = Double.parseDouble(cashEntered);
+                }
             } catch (NumberFormatException e){
                 throw new ValidationException("Enter the cash received as a number.");
             }

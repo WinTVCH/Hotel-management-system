@@ -34,8 +34,8 @@ public class RoomImporter extends JsonImporter<Room> {
         room.setStatus(RoomStatus.valueOf(text(item, "status", "AVAILABLE")));
         if (item.has("amenities")){
             final List<String> list = new ArrayList<>();
-            for (JsonElement a : item.getAsJsonArray("amenities")){
-                list.add(a.getAsString());
+            for (JsonElement amenity : item.getAsJsonArray("amenities")){
+                list.add(amenity.getAsString());
             }
             room.setAmenities(list);
         }

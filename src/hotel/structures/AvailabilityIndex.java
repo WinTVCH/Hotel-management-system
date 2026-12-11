@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AvailabilityIndex {
-    private Property property;
-    private BookingCalendar calendar;
+    private final Property property;
+    private final BookingCalendar calendar;
 
     public AvailabilityIndex(Property property, BookingCalendar calendar){
         this.property = property;
@@ -17,8 +17,8 @@ public class AvailabilityIndex {
     }
 
     public List<Room> freeRooms(LocalDate from,LocalDate to){
-        List<Room> result = new ArrayList<>();
-        for (Room room : property.getRooms()){
+        final List<Room> result = new ArrayList<>();
+        for (Room room : this.property.getRooms()){
             if (room.isBookable() && this.calendar.isFree(room, from, to)){
                 result.add(room);
             }
@@ -27,7 +27,7 @@ public class AvailabilityIndex {
     }
 
     public List<Room> freeRooms(LocalDate from, LocalDate to, int guests){
-        List<Room> result = new ArrayList<>();
+        final List<Room> result = new ArrayList<>();
         for (Room room : freeRooms(from,to)){
             if (room.getCapacity() >= guests){
                 result.add(room);

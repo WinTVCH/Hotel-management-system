@@ -11,7 +11,9 @@ public class TaskHeap {
     public void push(HousekeepingTask task){
         if (this.size == this.heap.length){
             final HousekeepingTask[] bigger = new HousekeepingTask[this.heap.length * 2];
-            System.arraycopy(this.heap, 0, bigger,0, this.size);
+            for (int index = 0; index < this.size; index++){
+                bigger[index] = this.heap[index];
+            }
             this.heap = bigger;
         }
         this.heap[this.size] = task;
@@ -29,7 +31,7 @@ public class TaskHeap {
         }
         final HousekeepingTask top = this.heap[0];
         this.size--;
-        heap[0] = heap[this.size];
+        this.heap[0] = this.heap[this.size];
         this.heap[this.size] = null;
         siftDown(0);
         return top;
@@ -67,11 +69,11 @@ public class TaskHeap {
     }
 
     private void siftDown(int index){
-        while (true){
-            final int left = index * 2+1;
-            final int right = left+1;
+        while (index < this.size / 2){
+            final int left = index * 2 + 1;
+            final int right = left + 1;
             int largest = index;
-            if (left < this.size && this.heap[left].compareTo(this.heap[largest]) > 0){
+            if (this.heap[left].compareTo(this.heap[largest]) > 0){
                 largest = left;
             }
             if (right < this.size && this.heap[right].compareTo(this.heap[largest]) > 0){

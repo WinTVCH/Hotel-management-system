@@ -25,7 +25,10 @@ public class ItemError {
 
     @Override
     public String toString(){
-        return this.index < 0 ? this.fileName + ": " + this.message : this.fileName + " item " + this.index + ": " + this.message;
+        if (this.index < 0){
+            return this.fileName + ": " + this.message;
+        }
+        return this.fileName + " item " + this.index + ": " + this.message;
     }
 
 }

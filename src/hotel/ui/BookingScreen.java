@@ -138,7 +138,12 @@ public class BookingScreen extends Screen {
     }
 
     private void loadBookings(){
-        this.bookingTable.getItems().setAll(app.getBookings().sorted(this.sort.getValue() == null ? "Check-in date" : this.sort.getValue()));
+        String order = this.sort.getValue();
+        if (order == null){
+            order = "Check-in date";
+        }
+        final List<Booking> bookings = this.app.getBookings().sorted(order);
+        this.bookingTable.getItems().setAll(bookings);
     }
 
     private VBox newBookingCard(){
@@ -227,7 +232,10 @@ public class BookingScreen extends Screen {
 
     private Promotion selectedPromotion(){
         String code = this.promotion.getValue();
-        return code == null || code.equals("(none)") ? null : app.getStore().findPromotion(code);
+        if (code == null || code.equals("(none)")){
+            return null;
+        }
+        return this.app.getStore().findPromotion(code);
     }
 
     private void loadRooms(){

@@ -5,6 +5,7 @@ import hotel.finance.CashPayment;
 import hotel.finance.Invoice;
 import hotel.finance.InvoiceLine;
 import hotel.finance.Payment;
+import java.util.List;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -13,6 +14,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -92,7 +94,13 @@ public class BillingScreen extends Screen {
 
     private void loadInvoices(){
         final Invoice keep = this.invoiceTable.getSelectionModel().getSelectedItem();
-        this.invoiceTable.getItems().setAll(this.showPaid.isSelected() ? app.getBilling().invoicesByOutstanding() : app.getBilling().openInvoices());
+        final List<Invoice> invoices;
+        if (this.showPaid.isSelected()){
+            invoices = this.app.getBilling().invoicesByOutstanding();
+        } else {
+            invoices = this.app.getBilling().openInvoices();
+        }
+        this.invoiceTable.getItems().setAll(invoices);
         if (keep != null && this.invoiceTable.getItems().contains(keep)){
             this.invoiceTable.getSelectionModel().select(keep);
         } else {
@@ -120,7 +128,11 @@ public class BillingScreen extends Screen {
     }
 
     private String selectedMethod(){
-        return this.method.getSelectedToggle() == null ? "Cash" : (String) this.method.getSelectedToggle().getUserData();
+        final Toggle selectedMethod = this.method.getSelectedToggle();
+        if (selectedMethod == null){
+            return "Cash";
+        }
+        return (String) selectedMethod.getUserData();
     }
 
     private void updateHint(){
@@ -155,7 +167,11 @@ public class BillingScreen extends Screen {
             if (payment instanceof CashPayment){
                 message += "\nChange: " + money(((CashPayment) payment).change()) + " THB";
             }
-            message += invoice.isPaid() ? "\nThe invoice is now paid in full." : "\nStill outstanding: " + money(invoice.outstanding()) + " THB";
+            if (invoice.isPaid()){
+                message += "\nThe invoice is now paid in full.";
+            } else {
+                message += "\nStill outstanding: " + money(invoice.outstanding()) + " THB";
+            }
             app.info("Payment recorded successfully",message);
             this.reference.clear();
             loadInvoices();

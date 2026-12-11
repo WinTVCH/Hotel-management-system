@@ -5,7 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public class MergeSorter<T> {
-    private Comparator<T> comparator;
+    private final Comparator<T> comparator;
 
     public MergeSorter(Comparator<T> comparator){
         this.comparator = comparator;
@@ -22,21 +22,25 @@ public class MergeSorter<T> {
     }
 
     private List<T> merge(List<T> left, List<T> right){
-        final List<T> result = new ArrayList<>(left.size()+right.size());
-        int i = 0;
-        int j = 0;
-        while (i < left.size() && j < right.size()){
-            if (this.comparator.compare(left.get(i), right.get(j)) <= 0){
-                result.add(left.get(i++));
+        final List<T> result = new ArrayList<>(left.size() + right.size());
+        int leftIndex = 0;
+        int rightIndex = 0;
+        while (leftIndex < left.size() && rightIndex < right.size()){
+            if (this.comparator.compare(left.get(leftIndex), right.get(rightIndex)) <= 0){
+                result.add(left.get(leftIndex));
+                leftIndex++;
             } else {
-                result.add(right.get(j++));
+                result.add(right.get(rightIndex));
+                rightIndex++;
             }
         }
-        while (i < left.size()){
-            result.add(left.get(i++));
+        while (leftIndex < left.size()){
+            result.add(left.get(leftIndex));
+            leftIndex++;
         }
-        while (j < right.size()){
-            result.add(right.get(j++));
+        while (rightIndex < right.size()){
+            result.add(right.get(rightIndex));
+            rightIndex++;
         }
         return result;
     }

@@ -128,7 +128,12 @@ public class GuestBookingScreen extends Screen {
         }
         this.roomLabel.setText(quote.getRoomTypes());
         this.lineLabel.setText(quote.nights() + " nights, " + money(quote.subtotal()));
-        this.promoLabel.setText(quote.getPromotion() == null ? "(none)" : quote.getPromotion().getDescription() + " (-" + money(quote.discount()) + ")");
+        final Promotion promotion = quote.getPromotion();
+        String promotionText = "(none)";
+        if (promotion != null){
+            promotionText = promotion.getDescription() + " (-" + money(quote.discount()) + ")";
+        }
+        this.promoLabel.setText(promotionText);
         this.totalLabel.setText(money(quote.totalPrice()));
         this.depositLabel.setText(money(deposit(quote)));
     }

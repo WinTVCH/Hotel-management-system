@@ -8,7 +8,7 @@ import hotel.people.UserAccount;
 import hotel.storage.DataStore;
 
 public class AuthService {
-    private DataStore store;
+    private final DataStore store;
 
     public AuthService(DataStore store){
         this.store = store;
@@ -23,9 +23,13 @@ public class AuthService {
             throw new ValidationException("The user name or password is incorrect.");
         }
         if (account.getType() != expected){
-            throw new ValidationException(expected == AccountType.GUEST ? "This is a staff account. Choose Staff to sign in." : "This is a guest account. Choose Guest to sign in.");
+            if (expected == AccountType.GUEST){
+                throw new ValidationException("This is a staff account. Choose Staff to sign in.");
+            } else {
+                throw new ValidationException("This is a guest account. Choose Guest to sign in.");
+            }
         }
-        final Person owner = store.ownerOf(account);
+        final Person owner = this.store.ownerOf(account);
         if (owner == null){
             throw new ValidationException("This account is not linked to a person.");
         }
@@ -48,9 +52,13 @@ public class AuthService {
         if (!password.equals(confirm)){
             throw new ValidationException("Passwords do not match.");
         }
-        final Guest guest = new Guest(name.trim(), phone == null ? "" : phone.trim(), email.trim(), this.store.nextGuestId(), idNumber == null ? "" : idNumber.trim());
+        final String guestName = name.trim();
+        final String guestPhone = phone == null ? "" : phone.trim();
+        final String guestEmail = email.trim();
+        final String guestIdNumber = idNumber == null ? "" : idNumber.trim();
+        final Guest guest = new Guest(guestName, guestPhone, guestEmail, this.store.nextGuestId(), guestIdNumber);
         this.store.addGuest(guest);
-        UserAccount account = UserAccount.create(email.trim(), password,AccountType.GUEST, guest.getGuestId());
+        final UserAccount account = UserAccount.create(guestEmail, password, AccountType.GUEST, guest.getGuestId());
         this.store.addAccount(account);
         this.store.save();
         return new Session(account,guest);

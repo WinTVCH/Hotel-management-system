@@ -76,7 +76,11 @@ public abstract class Screen {
 
     protected <T> TableColumn<T,String> column(String title,Function<T,Object> value, double width){
         final TableColumn<T, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(String.valueOf(value.apply(cell.getValue()))));
+        column.setCellValueFactory(cell -> {
+            final T row = cell.getValue();
+            final Object displayedValue = value.apply(row);
+            return new ReadOnlyStringWrapper(String.valueOf(displayedValue));
+        });
         column.setPrefWidth(width);
         return column;
     }
