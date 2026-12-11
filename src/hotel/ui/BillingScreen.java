@@ -136,7 +136,11 @@ public class BillingScreen {
         if (payment instanceof CashPayment){
             text.append(String.format("เงินทอน     %,.2f%n", ((CashPayment) payment).change()));
         }
-        text.append(String.format("คงค้าง      %,.2f  %s", invoice.outstanding(), invoice.isPaid() ? "ชำระครบแล้ว" : ""));
+        String paidLabel = "";
+        if (invoice.isPaid()){
+            paidLabel = "ชำระครบแล้ว";
+        }
+        text.append(String.format("คงค้าง      %,.2f  %s", invoice.outstanding(), paidLabel));
         this.result.setText(text.toString());
     }
 

@@ -28,13 +28,20 @@ public class RoomScreen {
         this.table.getColumns().add(column("ประเภท", room -> room.getTypeName()));
         this.table.getColumns().add(column("พักได้ (คน)", room -> String.valueOf(room.getCapacity())));
         this.table.getColumns().add(column("ราคา/คืน (บาท)", room -> String.format("%,.2f", room.calculateRate())));
-        this.table.getColumns().add(column("วันนี้", room -> isFreeToday(room) ? "ว่าง" : "มีแขก"));
+        this.table.getColumns().add(column("วันนี้", room -> {
+            if (isFreeToday(room)){
+                return "ว่าง";
+            }
+            return "มีแขก";
+        }));
         this.table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         refresh();
 
         final StringBuilder rateText = new StringBuilder("ราคาตามช่วงเทศกาล:");
         for (final RoomRate rate : this.manager.getRates()){
-            rateText.append("\n").append(rate.getName()).append("  ").append(rate.getFrom()).append(" ถึง ").append(rate.getTo()).append("  เพิ่ม ").append(rate.getPercent()).append("%");
+            final String rateLine = "\n" + rate.getName() + "  " + rate.getFrom()
+                    + " ถึง " + rate.getTo() + "  เพิ่ม " + rate.getPercent() + "%";
+            rateText.append(rateLine);
         }
 
         final Label title = new Label("ห้องพักทั้งหมด");
@@ -56,7 +63,11 @@ public class RoomScreen {
 
     private TableColumn<Room, String> column(String title, Function<Room, String> value){
         final TableColumn<Room, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(cell -> new SimpleStringProperty(value.apply(cell.getValue())));
+        column.setCellValueFactory(cell -> {
+            final Room room = cell.getValue();
+            final String text = value.apply(room);
+            return new SimpleStringProperty(text);
+        });
         return column;
     }
 }

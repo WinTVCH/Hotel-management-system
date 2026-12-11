@@ -71,8 +71,13 @@ public class BookingScreen {
     }
 
     private Booking makeBooking(String code){
-        final Guest guest = new Guest(this.nameInput.getText().trim(), this.phoneInput.getText().trim(), "", 0, "");
-        final Booking booking = new Booking(code, guest, this.checkInInput.getValue(), this.checkOutInput.getValue(), this.channelInput.getValue());
+        final String guestName = this.nameInput.getText().trim();
+        final String guestPhone = this.phoneInput.getText().trim();
+        final Guest guest = new Guest(guestName, guestPhone, "", 0, "");
+        final LocalDate checkIn = this.checkInInput.getValue();
+        final LocalDate checkOut = this.checkOutInput.getValue();
+        final BookingChannel channel = this.channelInput.getValue();
+        final Booking booking = new Booking(code, guest, checkIn, checkOut, channel);
         booking.addRoom(this.roomInput.getValue());
         booking.setRates(this.manager.getRates());
         booking.setPromotion(this.promoInput.getValue());
@@ -89,8 +94,11 @@ public class BookingScreen {
         if (!this.checkOutInput.getValue().isAfter(this.checkInInput.getValue())){
             return "วันเช็กเอาต์ต้องอยู่หลังวันเช็กอิน";
         }
-        if (!this.manager.getCalendar().isFree(this.roomInput.getValue(), this.checkInInput.getValue(), this.checkOutInput.getValue())){
-            return "ห้อง " + this.roomInput.getValue().getRoomNumber() + " ไม่ว่างในช่วงนี้";
+        final Room room = this.roomInput.getValue();
+        final LocalDate checkIn = this.checkInInput.getValue();
+        final LocalDate checkOut = this.checkOutInput.getValue();
+        if (!this.manager.getCalendar().isFree(room, checkIn, checkOut)){
+            return "ห้อง " + room.getRoomNumber() + " ไม่ว่างในช่วงนี้";
         }
         return null;
     }
@@ -101,7 +109,8 @@ public class BookingScreen {
             this.result.setText(problem);
             return;
         }
-        this.result.setText(describe(makeBooking("-")));
+        final Booking quote = makeBooking("-");
+        this.result.setText(describe(quote));
     }
 
     private void confirm(){
@@ -123,7 +132,8 @@ public class BookingScreen {
         text.append("แขก ").append(booking.getGuest().getName()).append("  ห้อง ").append(room).append("\n");
         text.append(booking.nights()).append(" คืน\n");
         for (LocalDate night = booking.getCheckIn(); night.isBefore(booking.getCheckOut()); night = night.plusDays(1)){
-            text.append("  ").append(night).append("   ").append(String.format("%,.2f", booking.nightlyRate(room, night))).append("\n");
+            final double rate = booking.nightlyRate(room, night);
+            text.append(String.format("  %s   %,.2f\n", night, rate));
         }
         text.append(String.format("ราคารวม   %,.2f%n", booking.subtotal()));
         text.append(String.format("ส่วนลด    %,.2f  (%s)%n", booking.discount(), booking.getPromotion().getDescription()));

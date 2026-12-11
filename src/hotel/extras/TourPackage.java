@@ -44,7 +44,11 @@ public class TourPackage extends ExtraService {
     public String getDetails(){
         final List<String> partners = new ArrayList<>();
         for (TourActivity activity : this.activities){
-            final String partner = activity.getPartner() == null ? "Hotel" : activity.getPartner().getName();
+            final LocalPartner localPartner = activity.getPartner();
+            String partner = "Hotel";
+            if (localPartner != null){
+                partner = localPartner.getName();
+            }
             if (!partners.contains(partner)){
                 partners.add(partner);
             }

@@ -76,7 +76,11 @@ public class Booking {
         return this.requests;
     }
     public void setRequests(String requests){
-        this.requests = requests == null ? "" : requests;
+        if (requests == null){
+            this.requests = "";
+        } else {
+            this.requests = requests;
+        }
     }
 
     public Payment getDeposit(){

@@ -5,7 +5,11 @@ public class CardPayment extends Payment {
 
     public CardPayment(double amount, String last4){
         super(amount);
-        this.last4 = last4 == null ? "" : last4.trim();
+        if (last4 == null){
+            this.last4 = "";
+        } else {
+            this.last4 = last4.trim();
+        }
     }
 
     @Override
