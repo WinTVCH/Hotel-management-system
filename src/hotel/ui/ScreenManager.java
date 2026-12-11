@@ -74,7 +74,7 @@ public class ScreenManager {
             roomScreen.refresh();
             billingScreen.refresh();
         });
-        this.stage.setTitle("Hotel - ระบบจัดการโฮมสเตย์ (30%)");
+        this.stage.setTitle("Putter's Hotel");
         this.stage.setScene(new Scene(tabs, 900, 620));
         this.stage.show();
     }
