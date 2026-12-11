@@ -69,13 +69,19 @@ public class ScreenManager {
         tabs.getTabs().add(new Tab("ห้องพัก", roomScreen.build()));
         tabs.getTabs().add(new Tab("จองห้อง", bookingScreen.build()));
         tabs.getTabs().add(new Tab("บิลและชำระเงิน", billingScreen.build()));
+        final PreviewScreens previews = new PreviewScreens();
+        tabs.getTabs().addAll(
+                PreviewScreens.tab("หน้าหลัก", previews.dashboard()),
+                PreviewScreens.tab("บริการ", previews.services()),
+                PreviewScreens.tab("รายงาน", previews.reports()),
+                PreviewScreens.tab("สำหรับแขก", previews.guestArea()));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> {
             roomScreen.refresh();
             billingScreen.refresh();
         });
         this.stage.setTitle("Putter's Hotel");
-        this.stage.setScene(new Scene(tabs, 900, 620));
+        this.stage.setScene(new Scene(tabs, 1080, 660));
         this.stage.show();
     }
 }

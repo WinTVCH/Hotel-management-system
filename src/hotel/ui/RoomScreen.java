@@ -12,6 +12,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import java.util.function.Function;
 
@@ -46,7 +47,10 @@ public class RoomScreen {
 
         final Label title = new Label("ห้องพักทั้งหมด");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-        final VBox root = new VBox(10, title, this.table, new Label(rateText.toString()));
+        final FlowPane roomActions = new FlowPane(8, 8,
+                PreviewScreens.action("เปลี่ยนสถานะห้อง"), PreviewScreens.action("เพิ่มงานแม่บ้าน"),
+                PreviewScreens.action("เพิ่มห้อง"), PreviewScreens.action("แก้ไขห้อง"), PreviewScreens.action("ลบห้อง"));
+        final VBox root = new VBox(10, title, this.table, roomActions, new Label(rateText.toString()));
         root.setPadding(new Insets(16));
         return root;
     }

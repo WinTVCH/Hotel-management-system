@@ -18,6 +18,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -65,7 +66,9 @@ public class BookingScreen {
 
         final Label title = new Label("จองห้องพัก");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-        final VBox root = new VBox(10, title, form, new HBox(10, priceButton, bookButton), this.result);
+        final FlowPane bookingActions = new FlowPane(8, 8, PreviewScreens.action("ค้นหาการจอง"),
+                PreviewScreens.action("เช็กอิน"), PreviewScreens.action("เช็กเอาต์"), PreviewScreens.action("ยกเลิกการจอง"));
+        final VBox root = new VBox(10, title, form, new HBox(10, priceButton, bookButton), bookingActions, this.result);
         root.setPadding(new Insets(16));
         return root;
     }
