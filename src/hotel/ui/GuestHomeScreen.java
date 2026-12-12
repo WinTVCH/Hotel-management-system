@@ -53,7 +53,7 @@ public class GuestHomeScreen extends Screen {
             HBox.setHgrow(action, Priority.ALWAYS);
             root.getChildren().add(top);
         }
-        root.getChildren().add(otherBookings(guest, current,today));
+        root.getChildren().add(otherBookings(guest, current));
         return root;
     }
 
@@ -108,6 +108,9 @@ public class GuestHomeScreen extends Screen {
             });
             return card("Check Out", lines,balance, row(spacer(), checkOut));
         }
+        final Button cancel = new Button("Cancel Current Booking");
+        cancel.setDisable(!booking.canCancel(today));
+        cancel.setOnAction(e -> cancelBooking(booking));
         if (booking.canCheckIn(today)){
             final CheckBox confirm = new CheckBox("My ID card number on file is correct.");
             final Button checkIn = new Button("Check In Now");
@@ -122,16 +125,16 @@ public class GuestHomeScreen extends Screen {
                     app.error(ex.getMessage());
                 }
             });
-            return card("Check In", confirm, checkIn);
+            return card("Check In", confirm, row(checkIn, cancel));
         }
-        return card("Check In", caption("Check-in opens on " + booking.getCheckIn() + " at 14:00."));
+        return card("Check In", caption("Check-in opens on " + booking.getCheckIn() + " at 14:00."), cancel);
     }
 
     private String doorCode(Booking booking){
         return String.format("%04d", Math.abs(booking.getCode().hashCode()) % 10000);
     }
 
-    private VBox otherBookings(Guest guest,Booking current, LocalDate today){
+    private VBox otherBookings(Guest guest,Booking current){
         final TableView<Booking> table = new TableView<>();
         table.getColumns().add(column("Code", Booking::getCode, 90));
         table.getColumns().add(column("Room", b -> b.getRoomTypes() + " " + b.getRoomNumbers(), 160));
@@ -147,21 +150,22 @@ public class GuestHomeScreen extends Screen {
         table.setPrefHeight(200);
         table.setPlaceholder(new Label("No other bookings"));
         final Button cancel = new Button("Cancel Booking");
-        cancel.setOnAction(e -> {
-            final Booking booking = table.getSelectionModel().getSelectedItem();
-            if (booking == null || !app.confirm("Cancel booking " + booking.getCode() + "?")){
-                return;
-            }
-            try {
-                app.getBookings().cancel(booking,today);
-                app.refresh();
-            } catch (ValidationException ex){
-                app.error(ex.getMessage());
-            }
-        });
+        cancel.setOnAction(e -> cancelBooking(table.getSelectionModel().getSelectedItem()));
         Button book = new Button("New Booking...");
         book.setOnAction(e -> app.show("Book a Room"));
         return card("Other Bookings", table, row(cancel, book));
+    }
+
+    private void cancelBooking(Booking booking){
+        if (booking == null || !this.app.confirm("Cancel booking " + booking.getCode() + "?")){
+            return;
+        }
+        try {
+            this.app.getBookings().cancel(booking, this.app.getSession().today());
+            this.app.refresh();
+        } catch (ValidationException ex){
+            this.app.error(ex.getMessage());
+        }
     }
 
 }

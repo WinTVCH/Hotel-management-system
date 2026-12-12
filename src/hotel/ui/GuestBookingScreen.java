@@ -46,6 +46,10 @@ public class GuestBookingScreen extends Screen {
 
     @Override
     public Node build(){
+        BookingDates.configure(this.checkIn, this.checkOut);
+        this.checkIn.valueProperty().addListener((observable, oldDate, newDate) -> clearSearch());
+        this.checkOut.valueProperty().addListener((observable, oldDate, newDate) -> clearSearch());
+        this.guests.valueProperty().addListener((observable, oldCount, newCount) -> clearSearch());
         final Button search = new Button("Search");
         search.setOnAction(e -> search());
         final VBox searchCard = card("Search", row(new Label("Check-in:"), this.checkIn, new Label("Check-out:"),this.checkOut,new Label("Guests:"), this.guests, search));
@@ -81,7 +85,7 @@ public class GuestBookingScreen extends Screen {
         book.setOnAction(e -> book(method.getValue(), reference.getText(),requests.getText()));
         final Button cancel = new Button("Cancel");
         cancel.setOnAction(e -> app.show("My Stays"));
-        final VBox summaryCard = card("Booking Summary", summary, row(spacer(),book, cancel),caption("Free cancellation until the day before check-in."));
+        final VBox summaryCard = card("Booking Summary", summary, row(spacer(),book, cancel),caption("You can cancel a confirmed booking before its scheduled check-out date."));
         summaryCard.setPrefWidth(380);
 
         final HBox middle = new HBox(12, rooms, summaryCard);
@@ -104,9 +108,15 @@ public class GuestBookingScreen extends Screen {
         updateSummary();
     }
 
+    private void clearSearch(){
+        this.roomTable.getItems().clear();
+        updateSummary();
+        this.app.setStatus("Search again for the new dates or guest count.");
+    }
+
     private Booking quote(){
         final Room room = this.roomTable.getSelectionModel().getSelectedItem();
-        if (room == null){
+        if (room == null || !BookingDates.isValid(this.checkIn.getValue(), this.checkOut.getValue())){
             return null;
         }
         List<Room> rooms = new ArrayList<>();

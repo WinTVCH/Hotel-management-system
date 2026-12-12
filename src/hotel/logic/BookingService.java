@@ -38,6 +38,10 @@ public class BookingService {
         if (checkIn == null || checkOut == null){
             throw new ValidationException("Choose the check-in and check-out dates.");
         }
+        final LocalDate today = LocalDate.now();
+        if (checkIn.isBefore(today) || checkOut.isBefore(today)){
+            throw new ValidationException("Booking dates cannot be in the past.");
+        }
         if (!checkOut.isAfter(checkIn)){
             throw new ValidationException("Check-out must be after check-in.");
         }
@@ -87,9 +91,6 @@ public class BookingService {
             throw new ValidationException("Choose at least one room.");
         }
         checkDates(checkIn, checkOut);
-        if (checkIn.isBefore(LocalDate.now())){
-            throw new ValidationException("Check-in cannot be in the past.");
-        }
         for (Room room : rooms){
             if (!this.store.getAvailability().isFree(room, checkIn, checkOut)){
                 throw new BookingConflictException("Room " + room.getRoomNumber() + " is already booked for those dates.");
@@ -176,7 +177,7 @@ public class BookingService {
             throw new ValidationException("Choose a booking.");
         }
         if (!booking.canCancel(today)){
-            throw new ValidationException("Only confirmed bookings before the check-in day can be cancelled.");
+            throw new ValidationException("Only confirmed bookings can be cancelled before their scheduled check-out date.");
         }
         booking.setStatus(BookingStatus.CANCELLED);
         this.store.save();

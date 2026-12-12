@@ -179,6 +179,7 @@ public class BookingScreen extends Screen {
         editGuest.setMinWidth(Region.USE_PREF_SIZE);
         this.checkIn.setValue(LocalDate.now());
         this.checkOut.setValue(LocalDate.now().plusDays(1));
+        BookingDates.configure(this.checkIn, this.checkOut);
         this.checkIn.valueProperty().addListener((obs,old, value) -> loadRooms());
         this.checkOut.valueProperty().addListener((obs, old,value) -> loadRooms());
         final ComboBox<BookingChannel> channel = new ComboBox<>();
@@ -249,7 +250,7 @@ public class BookingScreen extends Screen {
 
     private void updateTotal(){
         List<Room> rooms = new ArrayList<>(this.roomTable.getSelectionModel().getSelectedItems());
-        if (rooms.isEmpty() || this.checkIn.getValue() == null || this.checkOut.getValue() == null || !this.checkOut.getValue().isAfter(this.checkIn.getValue())){
+        if (rooms.isEmpty() || !BookingDates.isValid(this.checkIn.getValue(), this.checkOut.getValue())){
             this.total.setText("Total (THB): 0.00");
             return;
         }
