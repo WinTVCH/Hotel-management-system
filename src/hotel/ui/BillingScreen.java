@@ -1,6 +1,7 @@
 package hotel.ui;
 
 import hotel.bookings.Booking;
+import hotel.bookings.BookingStatus;
 import hotel.bookings.Stay;
 import hotel.extras.LaundryService;
 import hotel.extras.LocalPartner;
@@ -86,15 +87,21 @@ public class BillingScreen {
 
     public void refresh(){
         final Booking selected = this.bookingInput.getValue();
-        this.bookingInput.setItems(FXCollections.observableArrayList(this.manager.getCalendar().getBookings()));
-        if (selected != null){
+        this.bookingInput.setValue(null);
+        this.bookingInput.getItems().clear();
+        for (Booking booking : this.manager.getCalendar().getBookings()){
+            if (booking.getStatus() != BookingStatus.CANCELLED){
+                this.bookingInput.getItems().add(booking);
+            }
+        }
+        if (this.bookingInput.getItems().contains(selected)){
             this.bookingInput.setValue(selected);
         }
     }
 
     private void pay(){
         final Booking booking = this.bookingInput.getValue();
-        if (booking == null){
+        if (booking == null || booking.getStatus() == BookingStatus.CANCELLED){
             new Alert(Alert.AlertType.WARNING, "กรุณาเลือกการจองก่อน").showAndWait();
             return;
         }

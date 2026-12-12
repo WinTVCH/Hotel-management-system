@@ -153,7 +153,7 @@ public class Booking {
     }
 
     public boolean canCancel(LocalDate today){
-        return this.status == BookingStatus.CONFIRMED && today.isBefore(this.checkIn);
+        return this.status == BookingStatus.CONFIRMED && today.isBefore(this.checkOut);
     }
 
     public String getRoomNumbers(){

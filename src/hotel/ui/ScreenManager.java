@@ -78,6 +78,7 @@ public class ScreenManager {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> {
             roomScreen.refresh();
+            bookingScreen.refresh();
             billingScreen.refresh();
         });
         this.stage.setTitle("Putter's Hotel");
