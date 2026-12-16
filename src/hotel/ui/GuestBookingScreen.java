@@ -25,8 +25,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 public class GuestBookingScreen extends Screen {
-    private DatePicker checkIn = new DatePicker(LocalDate.now().plusDays(1));
-    private DatePicker checkOut = new DatePicker(LocalDate.now().plusDays(4));
+    private final DatePicker checkIn = new DatePicker(LocalDate.now());
+    private final DatePicker checkOut = new DatePicker(this.checkIn.getValue().plusDays(1));
     private Spinner<Integer> guests = new Spinner<>(1, 6,2);
     private TableView<Room> roomTable = new TableView<>();
     private Label roomLabel = new Label("-");
