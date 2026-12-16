@@ -23,6 +23,7 @@ import hotel.structures.BinarySearcher;
 import hotel.structures.HashIndex;
 import hotel.structures.MergeSorter;
 import hotel.structures.NameTrie;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -277,7 +278,7 @@ public class DataStore {
     public List<Booking> bookingsOf(Guest guest){
         List<Booking> result = new ArrayList<>();
         for (Booking booking : this.calendar.getBookings()){
-            if (booking.getGuest() == guest){
+            if (!booking.isDeleted() && booking.getGuest() == guest){
                 result.add(booking);
             }
         }
@@ -322,6 +323,12 @@ public class DataStore {
 
     public void setDataDir(Path dataDir){
         this.dataDir = dataDir;
+    }
+
+    public void saveBookings() throws IOException{
+        if (this.dataDir != null){
+            new DataSaver(this).saveBookings(this.dataDir);
+        }
     }
 
     public void save(){

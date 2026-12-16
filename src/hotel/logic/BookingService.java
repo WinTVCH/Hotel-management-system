@@ -17,7 +17,9 @@ import hotel.rooms.Room;
 import hotel.rooms.RoomStatus;
 import hotel.storage.DataStore;
 import hotel.structures.MergeSorter;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -183,8 +185,37 @@ public class BookingService {
         this.store.save();
     }
 
+    public void delete(Booking booking, Session session) throws ValidationException{
+        if (session == null || session.isGuest() || !session.getMenuItems().contains("Bookings")){
+            throw new ValidationException("Only staff with booking access can delete a booking.");
+        }
+        if (booking == null || findByCode(booking.getCode()) != booking){
+            throw new ValidationException("Choose an existing booking.");
+        }
+        final Stay stay = this.store.findStay(booking);
+        if (booking.getStatus() == BookingStatus.CHECKED_IN || (stay != null && stay.isOpen())){
+            throw new ValidationException("Check the guest out before deleting this booking.");
+        }
+        final BookingStatus previousStatus = booking.getStatus();
+        if (previousStatus == BookingStatus.CONFIRMED){
+            booking.setStatus(BookingStatus.CANCELLED);
+        }
+        booking.setDeleted(true);
+        try {
+            this.store.saveBookings();
+        } catch (IOException ex){
+            booking.setDeleted(false);
+            booking.setStatus(previousStatus);
+            throw new ValidationException("Could not save the deletion. Check the data folder and try again.");
+        }
+    }
+
     public Booking findByCode(String code){
-        return this.store.findBooking(code);
+        final Booking booking = this.store.findBooking(code);
+        if (booking != null && booking.isDeleted()){
+            return null;
+        }
+        return booking;
     }
 
     public List<Booking> sorted(String order){
@@ -196,7 +227,13 @@ public class BookingService {
         } else {
             sorter = new MergeSorter<>((a, b) -> a.getCheckIn().compareTo(b.getCheckIn()));
         }
-        return sorter.sort(this.store.getBookings());
+        final List<Booking> visible = new ArrayList<>();
+        for (Booking booking : this.store.getBookings()){
+            if (!booking.isDeleted()){
+                visible.add(booking);
+            }
+        }
+        return sorter.sort(visible);
     }
 
     public List<Booking> bookingsOf(Guest guest){

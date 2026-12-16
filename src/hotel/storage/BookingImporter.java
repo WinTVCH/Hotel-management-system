@@ -50,6 +50,7 @@ public class BookingImporter extends JsonImporter<Booking> {
             booking.addRoom(room);
         }
         booking.setStatus(BookingStatus.valueOf(text(item, "status", "CONFIRMED")));
+        booking.setDeleted(flag(item, "deleted", false));
         final String promo = text(item, "promotion",null);
         if (promo != null){
             booking.setPromotion(store.findPromotion(promo));

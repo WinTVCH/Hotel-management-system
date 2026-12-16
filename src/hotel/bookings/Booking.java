@@ -16,6 +16,7 @@ public class Booking {
     private List<Room> rooms = new ArrayList<>();
     private LocalDate checkIn,checkOut;
     private BookingStatus status = BookingStatus.CONFIRMED;
+    private boolean deleted;
     private BookingChannel channel;
     private Promotion promotion;
     private String requests = "";
@@ -59,6 +60,14 @@ public class Booking {
     }
     public void setStatus(BookingStatus status){
         this.status = status;
+    }
+
+    public boolean isDeleted(){
+        return this.deleted;
+    }
+
+    public void setDeleted(boolean deleted){
+        this.deleted = deleted;
     }
 
     public BookingChannel getChannel(){

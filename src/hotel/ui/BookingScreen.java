@@ -2,6 +2,7 @@ package hotel.ui;
 
 import hotel.bookings.Booking;
 import hotel.bookings.BookingChannel;
+import hotel.bookings.BookingStatus;
 import hotel.errors.BookingConflictException;
 import hotel.errors.ValidationException;
 import hotel.finance.Invoice;
@@ -17,11 +18,15 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
@@ -84,38 +89,107 @@ public class BookingScreen extends Screen {
         this.bookingTable.getColumns().add(column("Status", b -> b.getStatus().name().replace('_', ' '), 90));
         this.bookingTable.getColumns().add(column("Total", b -> money(b.totalPrice()), 80));
         this.bookingTable.setPrefHeight(470);
+        this.bookingTable.setRowFactory(table -> bookingRow());
         loadBookings();
         final Button checkInButton = new Button("Check In");
-        checkInButton.setOnAction(e -> {
-            Booking booking = bookingTable.getSelectionModel().getSelectedItem();
-            try {
-                app.getBookings().checkIn(booking,app.getSession().today());
-                app.info("Checked in", booking.getDisplayName() + " is checked in to room " + booking.getRoomNumbers() + ".");
-                loadBookings();
-            } catch (ValidationException ex){
-                app.error(ex.getMessage());
-            }
-        });
+        checkInButton.setOnAction(e -> checkIn(selectedBooking()));
         final Button checkOutButton = new Button("Check Out...");
-        checkOutButton.setOnAction(e -> checkOutSelected());
+        checkOutButton.setOnAction(e -> checkOut(selectedBooking()));
         final Button cancel = new Button("Cancel Booking");
-        cancel.setOnAction(e -> {
-            Booking booking = bookingTable.getSelectionModel().getSelectedItem();
-            if (booking == null || !app.confirm("Cancel booking " + booking.getCode() + "?")){
-                return;
-            }
-            try {
-                app.getBookings().cancel(booking,app.getSession().today());
-                loadBookings();
-            } catch (ValidationException ex){
-                app.error(ex.getMessage());
-            }
-        });
-        return card("Find Booking",row(new Label("Booking code:"), code, find, spacer(),new Label("Sort by:"),this.sort), bookingTable, row(checkInButton,checkOutButton, cancel));
+        cancel.setOnAction(e -> cancelBooking(selectedBooking()));
+        final Button delete = new Button("Delete Booking...");
+        delete.setOnAction(e -> deleteBooking(selectedBooking()));
+        return card("Find Booking", row(new Label("Booking code:"), code, find, spacer(),
+                new Label("Sort by:"), this.sort), this.bookingTable,
+                row(checkInButton, checkOutButton, cancel, delete));
     }
 
-    private void checkOutSelected(){
-        Booking booking = bookingTable.getSelectionModel().getSelectedItem();
+    private Booking selectedBooking(){
+        return this.bookingTable.getSelectionModel().getSelectedItem();
+    }
+
+    private TableRow<Booking> bookingRow(){
+        final TableRow<Booking> row = new TableRow<>();
+        row.setOnContextMenuRequested(event -> {
+            if (row.isEmpty()){
+                return;
+            }
+            final Booking booking = row.getItem();
+            this.bookingTable.getSelectionModel().clearAndSelect(row.getIndex());
+            final ContextMenu menu = quickActions(booking);
+            menu.show(row, event.getScreenX(), event.getScreenY());
+            event.consume();
+        });
+        return row;
+    }
+
+    private ContextMenu quickActions(Booking booking){
+        final LocalDate today = this.app.getSession().today();
+        final MenuItem checkIn = new MenuItem("Check In");
+        checkIn.setDisable(!booking.canCheckIn(today));
+        checkIn.setOnAction(e -> checkIn(booking));
+        final MenuItem checkOut = new MenuItem("Check Out...");
+        checkOut.setDisable(!booking.canCheckOut());
+        checkOut.setOnAction(e -> checkOut(booking));
+        final MenuItem cancel = new MenuItem("Cancel Booking");
+        cancel.setDisable(!booking.canCancel(today));
+        cancel.setOnAction(e -> cancelBooking(booking));
+        final MenuItem delete = new MenuItem("Delete Booking...");
+        delete.setDisable(booking.getStatus() == BookingStatus.CHECKED_IN);
+        delete.setOnAction(e -> deleteBooking(booking));
+        return new ContextMenu(checkIn, checkOut, cancel, new SeparatorMenuItem(), delete);
+    }
+
+    private void checkIn(Booking booking){
+        try {
+            this.app.getBookings().checkIn(booking, this.app.getSession().today());
+            this.app.info("Checked in", booking.getDisplayName() + " is checked in to room " + booking.getRoomNumbers() + ".");
+            loadBookings();
+            loadRooms();
+        } catch (ValidationException ex){
+            this.app.error(ex.getMessage());
+        }
+    }
+
+    private void cancelBooking(Booking booking){
+        if (booking == null || !this.app.confirm("Cancel booking " + booking.getCode() + "?")){
+            return;
+        }
+        try {
+            this.app.getBookings().cancel(booking, this.app.getSession().today());
+            loadBookings();
+            loadRooms();
+        } catch (ValidationException ex){
+            this.app.error(ex.getMessage());
+        }
+    }
+
+    private void deleteBooking(Booking booking){
+        if (booking == null){
+            this.app.error("Choose a booking.");
+            return;
+        }
+        if (booking.getStatus() == BookingStatus.CHECKED_IN){
+            this.app.error("Check the guest out before deleting this booking.");
+            return;
+        }
+        final String message = "Delete booking " + booking.getCode() + " for " + booking.getDisplayName()
+                + "?\nIt will disappear from staff and guest booking lists. Stay and payment history will be kept.";
+        if (!this.app.confirm(message)){
+            return;
+        }
+        try {
+            this.app.getBookings().delete(booking, this.app.getSession());
+            this.bookingTable.getSelectionModel().clearSelection();
+            loadBookings();
+            loadRooms();
+            this.app.setStatus("Deleted booking " + booking.getCode());
+        } catch (ValidationException ex){
+            this.app.error(ex.getMessage());
+        }
+    }
+
+    private void checkOut(Booking booking){
         if (booking == null){
             app.error("Choose a booking.");
             return;
@@ -132,6 +206,7 @@ public class BookingScreen extends Screen {
             final Invoice paid = app.getBookings().checkOut(booking,payment);
             app.info("Payment recorded successfully", booking.getDisplayName() + " is checked out. Invoice " + paid.getNumber() + " is paid in full.");
             loadBookings();
+            loadRooms();
         } catch (ValidationException ex){
             app.error(ex.getMessage());
         }

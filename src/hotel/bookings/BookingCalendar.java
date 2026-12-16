@@ -41,7 +41,7 @@ public class BookingCalendar {
     public List<Booking> arrivalsOn(LocalDate day){
         List<Booking> result = new ArrayList<>();
         for (Booking booking : this.bookings){
-            if (booking.getCheckIn().equals(day) && booking.getStatus() != BookingStatus.CANCELLED){
+            if (!booking.isDeleted() && booking.getCheckIn().equals(day) && booking.getStatus() != BookingStatus.CANCELLED){
                 result.add(booking);
             }
         }

@@ -32,6 +32,7 @@ import hotel.rooms.RoomRate;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 public class DataSaver {
     private DataStore store;
@@ -237,6 +238,18 @@ public class DataSaver {
         return array;
     }
 
+    void saveBookings(Path dataDir) throws IOException{
+        Files.createDirectories(dataDir);
+        final Path temporary = Files.createTempFile(dataDir, "bookings-", ".tmp");
+        try {
+            Files.writeString(temporary, this.gson.toJson(bookings()));
+            Files.move(temporary, dataDir.resolve("bookings.json"),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
     private JsonArray bookings(){
         JsonArray array = new JsonArray();
         for (Booking booking : this.store.getBookings()){
@@ -252,6 +265,9 @@ public class DataSaver {
             item.addProperty("checkOut", booking.getCheckOut().toString());
             item.addProperty("status", booking.getStatus().name());
             item.addProperty("channel", booking.getChannel().name());
+            if (booking.isDeleted()){
+                item.addProperty("deleted", true);
+            }
             if (booking.getPromotion() != null){
                 item.addProperty("promotion",booking.getPromotion().getCode());
             }
