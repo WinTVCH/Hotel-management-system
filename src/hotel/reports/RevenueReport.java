@@ -33,7 +33,16 @@ public class RevenueReport extends Report {
         double rooms = 0;
         double services = 0;
         double discounts = 0;
-        for (Invoice invoice : store.getInvoices()){
+        double outstanding = 0;
+        int unpaidInvoices = 0;
+        int paymentCount = 0;
+        int invoiceCount = 0;
+        for (Invoice invoice : this.store.getInvoices()){
+            invoiceCount++;
+            if (!invoice.isPaid()){
+                unpaidInvoices++;
+                outstanding += invoice.outstanding();
+            }
             for (InvoiceLine line : invoice.getLines()){
                 if (line.getAmount() < 0){
                     discounts += line.getAmount();
@@ -46,6 +55,7 @@ public class RevenueReport extends Report {
             for (Payment payment : invoice.getPayments()){
                 if (inPeriod(payment)){
                     addPaymentTotal(byMethod, payment);
+                    paymentCount++;
                 }
             }
         }
@@ -53,13 +63,17 @@ public class RevenueReport extends Report {
             final Payment deposit = booking.getDeposit();
             if (deposit != null && inPeriod(deposit) && store.findStay(booking) == null){
                 addPaymentTotal(byMethod, deposit);
+                paymentCount++;
             }
         }
-        text.append("Charged on invoices\n");
+        text.append("All invoices to date: ").append(invoiceCount).append("\n");
         text.append(String.format("  %-24s %14s%n", "Rooms",money(rooms)));
         text.append(String.format("  %-24s %14s%n", "Extra services", money(services)));
         text.append(String.format("  %-24s %14s%n", "Discounts",money(discounts)));
-        text.append("\nPayments received\n");
+        text.append(String.format("  %-24s %14s%n", "Net charges (THB)", money(rooms + services + discounts)));
+        text.append(String.format("  %-24s %14s%n", "Outstanding (THB)", money(outstanding)));
+        text.append("Unpaid invoices: ").append(unpaidInvoices).append("\n");
+        text.append("\nPayments in selected period: ").append(paymentCount).append("\n");
         double total = 0;
         for (Map.Entry<String,Double> entry : byMethod.entrySet()){
             text.append(String.format("  %-24s %14s%n",entry.getKey(),money(entry.getValue())));

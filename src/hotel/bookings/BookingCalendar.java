@@ -59,11 +59,19 @@ public class BookingCalendar {
     }
 
     public int occupiedRoomsOn(LocalDate day){
+        return occupiedRoomsOn(day, null);
+    }
+
+    public int occupiedRoomsOn(LocalDate day, String roomType){
         int count = 0;
         for (Booking booking : this.bookings){
             final boolean stayed = booking.getStatus() == BookingStatus.CHECKED_IN || booking.getStatus() == BookingStatus.CHECKED_OUT;
             if (stayed && booking.overlaps(day, day.plusDays(1))){
-                count += booking.getRooms().size();
+                for (Room room : booking.getRooms()){
+                    if (roomType == null || room.getTypeName().equals(roomType)){
+                        count++;
+                    }
+                }
             }
         }
         return count;
