@@ -18,7 +18,11 @@ public class RoomService {
         this.store = store;
     }
 
-    public Room addRoom(String type,String number,double price,double extra,List<String> amenities) throws ValidationException{
+    public Room addRoom(Session session, String type, String number, double price, double extra,
+                        List<String> amenities) throws ValidationException{
+        if (session == null || !session.isManager() || !session.getAccount().isActive()){
+            throw new ValidationException("Only managers can add rooms.");
+        }
         if (number == null || number.isBlank()){
             throw new ValidationException("Enter the room number.");
         }

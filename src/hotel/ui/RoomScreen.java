@@ -283,7 +283,8 @@ public class RoomScreen extends Screen {
                 if (!extraText.isBlank()){
                     extraValue = Double.parseDouble(extraText.trim());
                 }
-                result = this.app.getRooms().addRoom(type.getValue(), number.getText(), nightlyPrice, extraValue, roomAmenities);
+                result = this.app.getRooms().addRoom(this.app.getSession(), type.getValue(),
+                        number.getText(), nightlyPrice, extraValue, roomAmenities);
                 app.info("Room added","Room " + result.getRoomNumber() + " (" + result.getTypeName() + ") was added.");
             } else {
                 this.app.getRooms().updateRoom(room, nightlyPrice, roomAmenities);
